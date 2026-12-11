@@ -20200,7 +20200,7 @@ uint8_t is_final_check, float double_check_rate, uint8_t flag, float drop_rate)
  
             if(is_final_check)
             {
-                /**if(non_flag_occ < u->n*double_check_rate) continues**/;
+                if(non_flag_occ < u->n*double_check_rate) continue;
             }
             else
             {
@@ -20310,6 +20310,7 @@ uint8_t flag, float self_drop_rate, float contig_drop_rate, uint32_t min_occ)
                 }
 
                 if(non_flag_occ <= min_occ) continue;
+                if(non_flag_occ < u->n*FINAL_DOUBLE_CHECK_THRES) continue;
                 if(non_flag_occ <= ((non_flag_occ+flag_occ)*self_drop_rate)) continue;
                 if(non_flag_occ <= ((tf_occ+tnf_occ)*contig_drop_rate)) continue;
                 if(if_primary_unitig(u, read_g, coverage_cut, sources, ruIndex, primary_flag))
