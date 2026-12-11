@@ -20253,6 +20253,23 @@ uint8_t is_final_check, float double_check_rate, uint8_t flag, float drop_rate)
 }
 
 
+// Whether another route bypasses oriented unitig v: one of its predecessors has another successor,
+// or one of its successors has another predecessor. If not, deleting v breaks the haplotype there
+static uint32_t trio_ug_has_alt(asg_t *g, uint32_t v)
+{
+    uint32_t k, s, x, nv;
+    asg_arc_t *av;
+    for (s = 0; s < 2; s++) {
+        x = s ? v : v^1;
+        av = asg_arc_a(g, x); nv = asg_arc_n(g, x);
+        for (k = 0; k < nv; k++) {
+            if (av[k].del || g->seq[av[k].v>>1].del) continue;
+            if (get_real_length(g, av[k].v^1, NULL) > 1) return 1;
+        }
+    }
+    return 0;
+}
+
 void force_trio_clean(ma_ug_t* ug, asg_t* read_g, ma_sub_t* coverage_cut, 
 ma_hit_t_alloc* sources, ma_hit_t_alloc* reverse_sources, R_to_U* ruIndex, 
 uint8_t flag, float self_drop_rate, float contig_drop_rate, uint32_t min_occ)
@@ -20312,6 +20329,10 @@ uint8_t flag, float self_drop_rate, float contig_drop_rate, uint32_t min_occ)
                 if(non_flag_occ <= min_occ) continue;
                 if(non_flag_occ <= ((non_flag_occ+flag_occ)*self_drop_rate)) continue;
                 if(non_flag_occ <= ((tf_occ+tnf_occ)*contig_drop_rate)) continue;
+                // without any reads of this haplotype's parent, a few other-parent reads may be stray labels
+                // (e.g. where this haplotype is identical by descent to the other parent's untransmitted one):
+                // do not let them delete the only route through the graph
+                if(flag_occ == 0 && non_flag_occ < u->n*FINAL_DOUBLE_CHECK_THRES && !trio_ug_has_alt(nsg, b.b.a[i])) continue;
                 if(if_primary_unitig(u, read_g, coverage_cut, sources, ruIndex, primary_flag))
                 {
                     continue;
